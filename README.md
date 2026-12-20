@@ -84,7 +84,7 @@ python scripts/install_skill.py --target claude --only code-animation-prompts
 ```text
 heige-claude-video/
 ├── README.md
-├── LICENSE                               # MIT，只覆盖本仓库原创部分
+├── LICENSE                               # MITNC-1.0，只覆盖本仓库原创部分
 ├── docs/
 │   ├── SHOWCASE.md
 │   ├── code-animation-prompts-LICENSE.md # 收录部分的来源与使用约定
@@ -128,9 +128,9 @@ heige-claude-video/
 ## 收录说明与致谢
 
 - `skills/code-animation-prompts/` 目录为完整收录，未做内容修改；收录自 [XiaoyeCodes/code-animation-prompts](https://github.com/XiaoyeCodes/code-animation-prompts)（commit 69ccbea，2026-10-29）。该仓库在原始素材基础上做了技能封装、工具脚本和文档；原始素材整理者是 B 站 UP 主 **俯仰观照**，另含 **LemoLab（Lemo-Opuscar）**、**Vincentwei1021（mg-styles-15）**、**Bae-ChangHyun（code-video）** 的第三方风格集。
-- 收录部分**不适用本仓库的 MIT**，继续遵循其自带约定：免费使用、免费分享，请勿包装成付费课程、付费 skills 或其他收费内容出售；第三方风格集继续适用其各自许可。详见 `docs/code-animation-prompts-LICENSE.md` 和库内 `assets/library/许可与来源.md`、`assets/library/第三方许可/`。
-- 本仓库不把收录素材重新声明为自己的原创；`skills/heige-claude-video/` 下的生产系统文档为原创，适用 MIT。
+- 收录部分**不适用本仓库的 MITNC-1.0**，继续遵循其自带约定：免费使用、免费分享，请勿包装成付费课程、付费 skills 或其他收费内容出售；第三方风格集继续适用其各自许可。详见 `docs/code-animation-prompts-LICENSE.md` 和库内 `assets/library/许可与来源.md`、`assets/library/第三方许可/`。
+- 本仓库不把收录素材重新声明为自己的原创；`skills/heige-claude-video/` 下的生产系统文档为原创，适用 [MITNC-1.0](LICENSE)。
 
 ## License
 
-本仓库原创部分（生产系统文档、安装脚本）采用 MIT。收录的风格库部分沿用其自带许可，见上方收录说明。
+本仓库的原创生产系统文档和安装脚本采用 [MIT + NO CLAUDE (MITNC-1.0)](LICENSE)。Anthropic 及第 2 条列明的其他主体不获授权。此前的 MIT 版本保留原许可。收录的风格库及其封装仍适用[原有分享约定与第三方许可](docs/code-animation-prompts-LICENSE.md)。
