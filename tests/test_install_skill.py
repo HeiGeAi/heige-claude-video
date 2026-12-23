@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -13,6 +14,15 @@ CATALOG_ROOT = REPO_ROOT / "skills" / "code-animation-prompts"
 
 
 class InstallSkillTests(unittest.TestCase):
+    @staticmethod
+    def load_installer():
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("install_skill", INSTALL_SCRIPT)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
     def run_install(self, home: Path, *args: str) -> subprocess.CompletedProcess[str]:
         env = os.environ.copy()
         env["HOME"] = str(home)
@@ -67,11 +77,7 @@ class InstallSkillTests(unittest.TestCase):
             self.assertFalse((home / ".claude" / "skills" / "heige-claude-video").exists())
 
     def test_install_one_ignores_pycache_and_ds_store(self) -> None:
-        import importlib.util
-
-        spec = importlib.util.spec_from_file_location("install_skill", INSTALL_SCRIPT)
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
+        mod = self.load_installer()
         with tempfile.TemporaryDirectory() as tmp:
             src = Path(tmp) / "src" / "demo-skill"
             (src / "__pycache__").mkdir(parents=True)
@@ -85,6 +91,55 @@ class InstallSkillTests(unittest.TestCase):
             self.assertTrue((installed / "SKILL.md").is_file())
             self.assertFalse((installed / "__pycache__").exists())
             self.assertFalse((installed / ".DS_Store").exists())
+
+    def test_interrupted_copy_can_be_retried_without_manual_cleanup(self) -> None:
+        mod = self.load_installer()
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "source" / "demo"
+            source.mkdir(parents=True)
+            (source / "SKILL.md").write_text("# Done", encoding="utf-8")
+            target = Path(tmp) / "target"
+
+            def fail_after_one_file(src, dst, **kwargs):
+                Path(dst).mkdir()
+                (Path(dst) / "SKILL.md").write_text("# Partial", encoding="utf-8")
+                raise OSError("simulated copy failure")
+
+            with mock.patch.object(mod.shutil, "copytree", side_effect=fail_after_one_file):
+                self.assertEqual(mod.install_one(source, target), 2)
+            self.assertEqual(list(target.iterdir()), [])
+            self.assertEqual(mod.install_one(source, target), 0)
+            self.assertEqual((target / "demo" / "SKILL.md").read_text(encoding="utf-8"), "# Done")
+
+    def test_destination_created_while_copying_is_preserved(self) -> None:
+        mod = self.load_installer()
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "target"
+            skill = Path(tmp) / "demo"
+            skill.mkdir()
+            (skill / "SKILL.md").write_text("# Demo", encoding="utf-8")
+
+            def another_install(src, dst, **kwargs):
+                (target / "demo").mkdir()
+                (target / "demo" / "original").touch()
+                Path(dst).mkdir()
+                (Path(dst) / "SKILL.md").touch()
+
+            with mock.patch.object(mod.shutil, "copytree", side_effect=another_install):
+                self.assertEqual(mod.install_one(skill, target), 1)
+            self.assertEqual(list(target.iterdir()), [target / "demo"])
+            self.assertEqual(list((target / "demo").iterdir()), [target / "demo" / "original"])
+
+    def test_invalid_target_is_reported_without_losing_the_original_file(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            target = home / ".claude" / "skills"
+            target.parent.mkdir()
+            target.write_text("keep", encoding="utf-8")
+            result = self.run_install(home, "--target", "claude", "--only", "heige-claude-video")
+            self.assertEqual(result.returncode, 2)
+            self.assertNotIn("Traceback", result.stderr)
+            self.assertEqual(target.read_text(encoding="utf-8"), "keep")
 
     def test_catalog_and_styles_cli_integrity(self) -> None:
         data = json.loads((CATALOG_ROOT / "references" / "catalog.json").read_text(encoding="utf-8"))
